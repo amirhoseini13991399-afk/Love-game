@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LoveGame | مار و پله دونفره</title>
+<style>
+:root{--bg:#100d17;--panel:#1c1725;--line:#393044;--pink:#ff5b91;--blue:#69aaff;--gold:#ffd36b;--muted:#b9aec5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#302039,#100d17 60%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:auto;padding:16px}.hero{text-align:center;padding:18px 8px}.hero h1{margin:0;color:var(--pink);font-size:clamp(27px,6vw,42px)}.hero p{color:var(--muted);margin:8px 0}
+.panel{background:#1c1725eF;border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 10px 30px #0003}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:120px}
+input,textarea,select,button{font:inherit;border-radius:12px;border:1px solid #51445f;padding:11px;background:#100d17;color:white;width:100%}textarea{min-height:75px;resize:vertical}button{background:linear-gradient(120deg,#e83f7b,#a93cbd);border:0;font-weight:700;cursor:pointer}button.secondary{background:#30283b;border:1px solid #51445f}button:disabled{opacity:.4;cursor:not-allowed}.small{font-size:13px;color:var(--muted)}.hidden{display:none!important}.status{padding:10px;border-radius:12px;background:#2c2435;color:#e8dff0;margin:8px 0}.players{display:grid;grid-template-columns:1fr 1fr;gap:10px}.player{padding:12px;border-radius:14px;background:#292133;border:1px solid var(--line)}.player b{display:block}.player .score{font-size:26px;font-weight:800}.pink{color:var(--pink)}.blue{color:var(--blue)}
+.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;direction:ltr}
+.cell{min-height:48px;aspect-ratio:1/1;border-radius:8px;background:#30283a;border:1px solid #51445f;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:3px;font-size:11px;position:relative}
+.cell:nth-child(4n){background:#39283c}.cell .num{font-weight:800;color:#e8d9ef}.tokens{display:flex;gap:2px;font-size:15px}.cell.special{border-color:var(--gold);background:#51402b}.cell .tag{font-size:9px;color:var(--gold)}
+.dice{font-size:46px;text-align:center;line-height:1.2}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 5px}
+@media(max-width:520px){main{padding:9px}.cell{min-height:30px;font-size:9px;padding:2px}.tokens{font-size:12px}.panel{padding:11px}.board{gap:2px}}
+</style>
+</head>
+<body><main>
+<header class="hero"><h1>🎲 LoveGame</h1><p>مار و پله خصوصی دونفره · ۵۰ خانه · آنلاین</p></header>
+<section class="panel" id="setup">
+<h2>ورود به اتاق بازی</h2>
+<p class="small">برای اتصال زنده، آدرس پروژه و کلید عمومی Supabase را وارد کن. این صفحه فقط از کلید عمومی Publishable استفاده می‌کند؛ کلید Secret یا رمز دیتابیس را وارد نکن.</p>
+<label>Project URL</label><input id="url" placeholder="https://xxxx.supabase.co" inputmode="url">
+<label>Publishable key (یا کلید عمومی anon قدیمی)</label><input id="key" placeholder="sb_publishable_..." autocomplete="off">
+<div class="row"><div><label>نام نمایشی تو</label><input id="name" maxlength="20" placeholder="مثلاً بازیکن اول"></div><div><label>کد اتاق</label><input id="room" maxlength="20" value="LOVE18" autocapitalize="characters"></div></div>
+<div class="actions" style="margin-top:12px"><button id="create">ساخت اتاق</button><button id="join" class="secondary">ورود به اتاق</button></div>
+<p class="small">هر دو نفر باید همین آدرس و کلید عمومی را داشته باشند و کد اتاق یکسان وارد کنند. اولین نفر «میزبان» می‌شود.</p>
+</section>
+<section class="panel hidden" id="game">
+<div class="row"><div><b>اتاق: <span id="roomLabel" class="pink"></span></b><div class="small" id="connection">در حال اتصال...</div></div><button class="secondary" id="copyInvite">کپی کد دعوت</button></div>
+<div class="players" style="margin-top:12px">
+<div class="player"><b class="pink">❤️ بازیکن اول</b><span id="p1name">در انتظار...</span><div class="score" id="p1pos">۰ / ۵۰</div></div>
+<div class="player"><b class="blue">💙 بازیکن دوم</b><span id="p2name">در انتظار...</span><div class="score" id="p2pos">۰ / ۵۰</div></div>
+</div>
+<div class="panel" style="margin:12px 0"><div class="row"><div><b id="turnLabel">نوبت بازیکن اول</b><div class="small" id="turnHint">برای شروع تاس بینداز.</div></div><div class="dice" id="die">🎲</div></div><button id="roll">انداختن تاس</button></div>
+<div class="board" id="board"></div>
+<div class="panel"><h3>خانه انتخاب‌شده: <span id="landed">—</span></h3><div id="challenge" class="status">هنوز مأموریتی ثبت نشده است.</div><div class="small">سؤال‌ها و جرئت‌ها برای هر دو بازیکن نمایش داده می‌شوند.</div></div>
+<div class="panel"><h3>مدیریت سؤال‌ها (میزبان)</h3><p class="small">برای هر خانه متن دلخواهت را بنویس. خانه خالی، مأموریت ندارد. تغییرات برای هر دو نفر همگام می‌شود.</p>
+<div class="row"><div><label>شماره خانه</label><select id="qnum"></select></div><div><label>نوع</label><select id="qtype"><option>سؤال</option><option>جرئت</option><option>پیام</option></select></div></div>
+<label>متن سؤال یا جرئت</label><textarea id="qtext" placeholder="متن دلخواهت را اینجا بنویس..."></textarea>
+<div class="actions"><button id="saveQ">ذخیره خانه</button><button id="clearQ" class="secondary">خالی کردن خانه</button></div>
+<div class="small" id="hostNote"></div></div>
+<div class="actions"><button class="secondary" id="leave">خروج از اتاق</button><button class="secondary" id="reset">شروع دوباره (میزبان)</button></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=> {
+const $=id=>document.getElementById(id);
+let sb,channel,room='',playerId='',playerName='',isHost=false,state={positions:[0,0],turn:0,die:0,questions:{},winner:null},players={};
+const ladders={3:11,8:17,15:26,22:34, thirty:0}, snakes={14:5,25:16,32:20,40:29,47:37};
+delete ladders.thirty;
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function makeBoard(){const b=$('board');b.innerHTML='';for(let row=4;row>=0;row--){let nums=Array.from({length:10},(_,i)=>row*10+i+1);if(row%2===1)nums.reverse();for(const n of nums){const c=document.createElement('div');c.className='cell';c.id='cell'+n;c.innerHTML=`<span class="num">${fa(n)}</span><span class="tag">${ladders[n]?'🪜 '+fa(ladders[n]):snakes[n]?'🐍 '+fa(snakes[n]):''}</span><span class="tokens" id="tokens${n}"></span>`;b.append(c);}}}
+function render(){for(let n=1;n<=50;n++)$('tokens'+n).textContent='';state.positions.forEach((p,i)=>{if(p>0)$('tokens'+p).textContent+=i===0?'❤️':'💙';});$('p1pos').textContent=fa(state.positions[0])+' / ۵۰';$('p2pos').textContent=fa(state.positions[1])+' / ۵۰';$('p1name').textContent=players[0]?.name||'در انتظار...';$('p2name').textContent=players[1]?.name||'در انتظار...';$('turnLabel').textContent=state.winner!==null?'🏆 بازیکن '+(state.winner+1)+' برنده شد!':'نوبت بازیکن '+(state.turn+1);$('turnHint').textContent=state.winner!==null?'بازی تمام شد.':'نوبت '+(players[state.turn]?.name||'بازیکن '+(state.turn+1));$('die').textContent=state.die?['⚀','⚁','⚂','⚃','⚄','⚅'][state.die-1]:'🎲';$('roll').disabled=state.winner!==null||!players[state.turn]||players[state.turn].id!==playerId;$('landed').textContent=state.last?fa(state.last):'—';let q=state.questions[state.last];$('challenge').textContent=q?(q.type+' : '+q.text):'برای این خانه هنوز سؤالی ثبت نشده است.';if(isHost){$('hostNote').textContent='تو میزبان این اتاق هستی و می‌توانی سؤال‌ها را ویرایش کنی.';}else{$('hostNote').textContent='ویرایش سؤال‌ها فقط در اختیار میزبان اتاق است.';}}
+function send(){channel?.send({type:'broadcast',event:'state',payload:{state,players,hostId:players[0]?.id}});}
+function update(patch){state={...state,...patch};render();send();}
+async function enter(create){room=$('room').value.trim().toUpperCase();playerName=$('name').value.trim()||'بازیکن';if(!room){alert('کد اتاق را وارد کن');return;}const url=$('url').value.trim(),key=$('key').value.trim();if(!url||!key){alert('Project URL و کلید عمومی را وارد کن');return;}try{sb=window.supabase.createClient(url,key);playerId=localStorage.getItem('lg_pid')||crypto.randomUUID();localStorage.setItem('lg_pid',playerId);channel=sb.channel('lovegame-'+room,{config:{broadcast:{self:false},presence:{key:playerId}}});channel.on('broadcast',{event:'state'},({payload})=>{if(payload?.state){state=payload.state;players=payload.players||players;isHost=players[0]?.id===playerId;render();}}).on('broadcast',{event:'request'},()=>{if(isHost)send();}).on('presence',{event:'sync'},()=>{const pres=channel.presenceState();const all=Object.values(pres).flat().map(x=>x.player).filter(Boolean);players={};all.sort((a,b)=>a.slot-b.slot).forEach(x=>players[x.slot]=x);if(isHost||create){if(!players[0])players[0]={id:playerId,name:playerName,slot:0};if(!players[1]&&players[0].id!==playerId)players[1]={id:playerId,name:playerName,slot:1};}isHost=players[0]?.id===playerId;render();}).subscribe(async status=>{if(status==='SUBSCRIBED'){$('connection').textContent='🟢 متصل';const pres=channel.presenceState();const all=Object.values(pres).flat().map(x=>x.player).filter(Boolean);const used=all.map(x=>x.slot);let slot=used.includes(0)?(used.includes(1)?-1:1):0;if(slot<0){alert('این اتاق دو بازیکن دارد.');await channel.unsubscribe();return;}if(create&&slot!==0&&all.length===0)slot=0;isHost=slot===0;players[slot]={id:playerId,name:playerName,slot};await channel.track({player:players[slot]});if(slot===0){state={positions:[0,0],turn:0,die:0,questions:{},winner:null};send();}else{channel.send({type:'broadcast',event:'request',payload:{}});} $('setup').classList.add('hidden');$('game').classList.remove('hidden');$('roomLabel').textContent=room;makeBoard();render();}});}catch(e){alert('اتصال انجام نشد: '+e.message);}}
+$('create').onclick=()=>enter(true);$('join').onclick=()=>enter(false);
+for(let n=1;n<=50;n++)$('qnum').add(new Option(fa(n),n));
+$('qnum').onchange=()=>{const q=state.questions[$('qnum').value];$('qtext').value=q?.text||'';if(q)$('qtype').value=q.type;};
+$('saveQ').onclick=()=>{if(!isHost)return alert('فقط میزبان می‌تواند سؤال‌ها را تغییر دهد.');const n=$('qnum').value,t=$('qtext').value.trim();if(!t)return alert('متن را وارد کن یا خانه را خالی کن.');state.questions[n]={type:$('qtype').value,text:t};state.last=Number(n);render();send();};
+$('clearQ').onclick=()=>{if(!isHost)return;delete state.questions[$('qnum').value];state.last=Number($('qnum').value);render();send();};
+$('roll').onclick=()=>{if(players[state.turn]?.id!==playerId||state.winner!==null)return;const d=Math.floor(Math.random()*6)+1;let p=Math.min(50,state.positions[state.turn]+d);if(p===50&&state.positions[state.turn]+d!==50)p=state.positions[state.turn];if(ladders[p])p=ladders[p];if(snakes[p])p=snakes[p];const pos=[...state.positions];pos[state.turn]=p;const who=state.turn;update({positions:pos,die:d,last:p,winner:p===50?who:null,turn:1-who});};
+$('reset').onclick=()=>{if(!isHost)return alert('فقط میزبان می‌تواند بازی را از نو شروع کند.');update({positions:[0,0],turn:0,die:0,last:null,winner:null});};
+$('copyInvite').onclick=async()=>{const text='کد اتاق بازی ما: '+room+'\\nآدرس همین صفحه را برای ورود باز کن.';try{await navigator.clipboard.writeText(text);alert('کد اتاق کپی شد: '+room);}catch{alert('کد اتاق: '+room);}};
+$('leave').onclick=async()=>{await channel?.unsubscribe();$('game').classList.add('hidden');$('setup').classList.remove('hidden');};
+makeBoard();
+})();
+</script></body></html>
